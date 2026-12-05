@@ -79,18 +79,24 @@ def test_build_grouped_report_orders_problems_by_frequency_then_message():
 
 def test_build_grouped_report_selects_technical_detail_fields_only():
     data = {
+        "line": 12,
+        "xml": "<history>",
+        "xpath": "/article/front/article-meta/history",
         "item": "history",
         "sub_item": "date[@date-type='rev-request']",
         "validation_type": "exist",
         "expected_value": "present",
         "got_value": "missing",
-        "msg_text": "should not appear",
+        "related": [],
         "parent": "article",
     }
     rows = [_row("CRITICAL", "history", data=data)]
     report = build_grouped_report(rows)
     details = report[0]["categories"][0]["problems"][0]["occurrences"][0]["details"]
     assert details == {
+        "line": 12,
+        "xml": "<history>",
+        "xpath": "/article/front/article-meta/history",
         "item": "history",
         "sub_item": "date[@date-type='rev-request']",
         "validation_type": "exist",
@@ -133,3 +139,24 @@ def test_build_grouped_report_assigns_stable_unique_keys():
     keys_second = all_keys(second_run)
     assert len(keys_first) == len(set(keys_first)) == 3
     assert keys_first == keys_second
+
+
+def test_build_grouped_report_groups_same_problem_in_different_lines():
+    rows = [
+        _row("ERROR", "fig", message="Line 10: <fig> does not have @id", data={"line": 10}),
+        _row("ERROR", "fig", message="Line 25: <fig> does not have @id", data={"line": 25}),
+        _row("ERROR", "fig", message="Linha 30: <fig> não tem @id", data={"line": 30}),
+    ]
+    report = build_grouped_report(rows)
+    problems = report[0]["categories"][0]["problems"]
+    assert [(p["message"], p["count"]) for p in problems] == [
+        ("<fig> does not have @id", 2),
+        ("<fig> não tem @id", 1),
+    ]
+    assert [o["details"]["line"] for o in problems[0]["occurrences"]] == [10, 25]
+
+
+def test_build_grouped_report_keeps_messages_without_line_prefix():
+    rows = [_row("ERROR", "Renditions", message="pt language is mentioned in the XML")]
+    report = build_grouped_report(rows)
+    assert report[0]["categories"][0]["problems"][0]["message"] == "pt language is mentioned in the XML"

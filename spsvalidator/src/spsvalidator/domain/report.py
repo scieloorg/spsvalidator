@@ -1,10 +1,29 @@
 from __future__ import annotations
 
 import hashlib
+import re
 
 SEVERITY_ORDER = ("CRITICAL", "ERROR", "WARNING")
 
-TECHNICAL_DETAIL_FIELDS = ("item", "sub_item", "validation_type", "expected_value", "got_value")
+TECHNICAL_DETAIL_FIELDS = (
+    "line",
+    "xml",
+    "xpath",
+    "item",
+    "sub_item",
+    "validation_type",
+    "expected_value",
+    "got_value",
+)
+
+# O packtools inicia a mensagem com a linha do problema, no idioma ativo
+# ("Line 12: ", "Linha 12: ", "Línea 12: "). A linha fica nos detalhes de cada
+# ocorrência; sem ela, problemas iguais em linhas diferentes ficam no mesmo grupo.
+_LINE_PREFIX = re.compile(r"^\w+ (?:\d+|None): ")
+
+
+def _problem_message(message: str) -> str:
+    return _LINE_PREFIX.sub("", message, count=1)
 
 
 def _technical_details(data: dict | None) -> dict:
@@ -27,7 +46,7 @@ def _occurrence_key(*parts: str) -> str:
 def _group_by_message(rows: list[dict], severity: str, category: str) -> list[dict]:
     groups: dict[str, list[dict]] = {}
     for row in rows:
-        message = row.get("message") or ""
+        message = _problem_message(row.get("message") or "")
         groups.setdefault(message, []).append(row)
     problems = []
     for message, message_rows in sorted(groups.items(), key=lambda item: (-len(item[1]), item[0])):

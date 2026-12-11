@@ -1,9 +1,9 @@
 """
 Verifica que validate_sps_zip exercita todos os grupos de validação
-definidos no packtools 4.19.0 xml_validator.py.
+definidos no packtools 4.19.1 xml_validator.py.
 
 Três camadas de testes:
-  1. Versão       — packtools 4.19.0 está instalada.
+  1. Versão       — packtools 4.19.1 está instalada.
   2. Cobertura    — cada função validate_* é chamada por validate_sps_zip.
   3. Comportamento — grupos novos no 4.16.x detectam problemas em XML real.
   4. Regressão    — bugs corrigidos no packtools#1230 (TypeError em validate_secs,
@@ -356,10 +356,10 @@ def test_abstract_sem_lang_reporta_issue(tmp_path):
 
 
 def test_packtools_version():
-    """packtools 4.19.0 deve estar instalada."""
+    """packtools 4.19.1 deve estar instalada."""
     import packtools
 
-    assert packtools.__version__ == "4.19.0"
+    assert packtools.__version__ == "4.19.1"
 
 
 # ---------------------------------------------------------------------------

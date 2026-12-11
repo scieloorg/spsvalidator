@@ -1,9 +1,9 @@
 """
-Verifica que validate_sps_zip exercita todos os 36 grupos de validação
-definidos no packtools 4.16.6 xml_validator.py.
+Verifica que validate_sps_zip exercita todos os grupos de validação
+definidos no packtools 4.19.1 xml_validator.py.
 
 Três camadas de testes:
-  1. Versão       — packtools 4.16.6 está instalada.
+  1. Versão       — packtools 4.19.1 está instalada.
   2. Cobertura    — cada função validate_* é chamada por validate_sps_zip.
   3. Comportamento — grupos novos no 4.16.x detectam problemas em XML real.
   4. Regressão    — bugs corrigidos no packtools#1230 (TypeError em validate_secs,
@@ -32,7 +32,7 @@ def _make_zip(tmp_path, xml_content: str) -> str:
 
 
 def _rows_groups(result) -> set[str]:
-    return {r["group"] for r in result["rows"]}
+    return {r["subject"] for r in result["rows"]}
 
 
 def _all_groups(result) -> set[str]:
@@ -206,13 +206,13 @@ def test_permissions_sem_license_reporta_issue(tmp_path):
     assert "permissions" in _rows_groups(result)
 
 
-def test_fig_sem_label_reporta_issue(tmp_path):
-    """<fig> sem <label> → issue no grupo fig."""
+def test_fig_sem_id_reporta_issue(tmp_path):
+    """<fig> sem @id → issue no grupo fig."""
     xml = _article(
         body="""
         <sec>
           <title>Section</title>
-          <fig id="f01">
+          <fig>
             <caption><title>Caption</title></caption>
             <graphic xlink:href="fig01.tif"/>
           </fig>
@@ -220,6 +220,31 @@ def test_fig_sem_label_reporta_issue(tmp_path):
     )
     result = validate_sps_zip(_make_zip(tmp_path, xml))
     assert "fig" in _rows_groups(result)
+
+
+def test_graphic_sem_alt_text_reporta_issue_uma_vez(tmp_path):
+    """<graphic> sem <alt-text> → uma issue, no grupo accessibility.
+
+    Até o packtools 4.18.3 a falta de descrição também aparecia no grupo fig;
+    a partir do 4.19.0 o mesmo problema é informado uma vez só.
+    """
+    xml = _article(
+        body="""
+        <sec>
+          <title>Section</title>
+          <fig id="f01">
+            <label>Figure 1</label>
+            <caption><title>Caption</title></caption>
+            <graphic xlink:href="fig01.tif"/>
+          </fig>
+        </sec>"""
+    )
+    result = validate_sps_zip(_make_zip(tmp_path, xml))
+    alt_text = [
+        r for r in result["rows"]
+        if "<alt-text>" in (r["message"] or "") and "fig01.tif" in r["message"]
+    ]
+    assert [r["subject"] for r in alt_text] == ["accessibility"]
 
 
 def test_fn_sem_fn_type_reporta_issue(tmp_path):
@@ -331,10 +356,10 @@ def test_abstract_sem_lang_reporta_issue(tmp_path):
 
 
 def test_packtools_version():
-    """packtools 4.18.3 deve estar instalada."""
+    """packtools 4.19.1 deve estar instalada."""
     import packtools
 
-    assert packtools.__version__ == "4.18.3"
+    assert packtools.__version__ == "4.19.1"
 
 
 # ---------------------------------------------------------------------------

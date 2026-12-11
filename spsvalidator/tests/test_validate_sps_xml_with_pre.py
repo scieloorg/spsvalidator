@@ -132,3 +132,28 @@ def test_validate_sps_xml_with_pre_does_not_flag_present_pdf(tmp_path):
     result = validate_sps_xml_with_pre(xml_with_pre)
 
     assert not any(r["subject"] == "Renditions" for r in result["rows"])
+
+
+
+def test_validate_sps_xml_with_pre_rows_have_file_line_and_translated_text(tmp_path):
+    """message/advise vêm prontos do packtools; a linha é a do arquivo XML."""
+    from packtools.sps import i18n
+
+    i18n.set_locale("en")
+    xml = _article_xml(graphic_href="fig1.jpg")
+    zip_path = _make_zip(tmp_path, xml, extra_files={"fig1.jpg": b"jpg"})
+    xml_with_pre = next(XMLWithPre.create(path=zip_path))
+
+    result = validate_sps_xml_with_pre(xml_with_pre)
+
+    graphic_line = next(
+        number for number, text in enumerate(xml.splitlines(), start=1) if "<graphic" in text
+    )
+    rows = [r for r in result["rows"] if r["data"].get("xml") == '<graphic xlink:href="fig1.jpg">']
+    assert rows
+    for row in rows:
+        assert row["data"]["line"] == graphic_line
+        assert row["message"].startswith(f"Line {graphic_line}: ")
+        assert row["message"] == row["data"]["message"]
+        assert row["advise"] == row["data"]["advice"]
+        assert "msg_text" not in row["data"]

@@ -8,27 +8,10 @@ from packtools.sps.models.article_license import ArticleLicense
 from packtools.sps.pid_provider.models.article_renditions import ArticleRenditions
 from packtools.sps.pid_provider.models.journal_meta import JournalID, Publisher, Title
 from packtools.sps.pid_provider.xml_sps_lib import XMLWithPre
+from packtools.sps.validation.xml_node import with_file_lines
 from packtools.sps.validation.xml_validator import get_validation_results
 
 from spsvalidator.domain.metadata import extract_article_snapshot
-
-
-def _localized_field(result: dict, template_key: str, params_key: str, legacy_key: str) -> str | None:
-    """Formata o texto internacionalizavel do packtools (``msg_text``/``adv_text`` +
-    seus ``_params``), caindo para o campo legado (``message``/``advice``) quando o
-    template nao vier preenchido ou nao puder ser formatado com os parametros dados.
-
-    O fallback nao e um caso raro: ate a packtools#1257 ser concluida, a maioria dos
-    validadores ainda nao preenche esses campos (packtools#1257 documenta que so uma
-    fracao deles passa ``advice_text``/``advice_params`` para ``build_response``).
-    """
-    template = result.get(template_key)
-    if not template:
-        return result.get(legacy_key)
-    try:
-        return template.format(**(result.get(params_key) or {}))
-    except (KeyError, IndexError, ValueError):
-        return result.get(legacy_key)
 
 
 def _extract_journal_data(xmltree):
@@ -108,7 +91,8 @@ def validate_sps_xml_with_pre(xml_with_pre) -> dict:
                 "data": {**asset, "xml_path": xml_with_pre.filename},
             })
 
-    xmltree = xml_with_pre.xmltree
+    # linhas contadas desde o início do arquivo (inclui <?xml?> e <!DOCTYPE>)
+    xmltree = with_file_lines(xml_with_pre)
     rules = {"journal_data": _extract_journal_data(xmltree)}
     for result in get_validation_results(xmltree, rules):
         if not result:
@@ -122,8 +106,9 @@ def validate_sps_xml_with_pre(xml_with_pre) -> dict:
             "package": package,
             "status": result.get("response"),
             "subject": result.get("group"),
-            "message": _localized_field(result, "msg_text", "msg_params", "message"),
-            "advise": _localized_field(result, "adv_text", "adv_params", "advice"),
+            # já traduzidos pelo packtools no idioma ativo (app.sync_packtools_locale)
+            "message": result.get("message"),
+            "advise": result.get("advice"),
             "data": dict(result),
         }
         rows.append(row)

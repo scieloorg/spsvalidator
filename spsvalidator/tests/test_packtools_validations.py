@@ -1,9 +1,9 @@
 """
 Verifica que validate_sps_zip exercita todos os grupos de validação
-definidos no packtools 4.19.4 xml_validator.py.
+definidos no packtools 4.19.5 xml_validator.py.
 
 Três camadas de testes:
-  1. Versão       — packtools 4.19.4 está instalada.
+  1. Versão       — packtools 4.19.5 está instalada.
   2. Cobertura    — cada função validate_* é chamada por validate_sps_zip.
   3. Comportamento — grupos novos no 4.16.x detectam problemas em XML real.
   4. Regressão    — bugs corrigidos no packtools#1230 (TypeError em validate_secs,
@@ -138,6 +138,7 @@ VALIDATION_FUNCTIONS = [
     ("ext-link",                "validate_ext_links"),
     ("list",                    "validate_lists"),
     ("graphic",                 "validate_graphics"),
+    ("crossref",                "validate_crossref"),
     ("response",                "validate_response"),
     ("sec",                     "validate_secs"),
     ("product",                 "validate_products"),
@@ -317,6 +318,25 @@ def test_reference_sem_campos_obrigatorios_reporta_issue(tmp_path):
     assert "reference" in _rows_groups(result)
 
 
+def test_reference_com_doi_invalido_reporta_issue_crossref(tmp_path):
+    """DOI de referência que o schema do Crossref não aceita → issue no grupo crossref."""
+    xml = _article(
+        back="""
+        <ref-list>
+          <ref id="r01">
+            <element-citation publication-type="journal">
+              <article-title>Title</article-title>
+              <source>Journal</source>
+              <year iso-8601-date="2020">2020</year>
+              <pub-id pub-id-type="doi">1080/09500693.2017.1336807</pub-id>
+            </element-citation>
+          </ref>
+        </ref-list>"""
+    )
+    result = validate_sps_zip(_make_zip(tmp_path, xml))
+    assert "crossref" in _rows_groups(result)
+
+
 def test_ext_link_sem_href_reporta_issue(tmp_path):
     """<ext-link> sem xlink:href → issue no grupo ext-link."""
     xml = _article(
@@ -356,10 +376,10 @@ def test_abstract_sem_lang_reporta_issue(tmp_path):
 
 
 def test_packtools_version():
-    """packtools 4.19.4 deve estar instalada."""
+    """packtools 4.19.5 deve estar instalada."""
     import packtools
 
-    assert packtools.__version__ == "4.19.4"
+    assert packtools.__version__ == "4.19.5"
 
 
 # ---------------------------------------------------------------------------

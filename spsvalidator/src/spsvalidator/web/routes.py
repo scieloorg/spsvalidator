@@ -20,6 +20,7 @@ from flask import (
 )
 from flask_babel import gettext
 from packtools import catalogs
+from packtools.version import __version__ as PACKTOOLS_VERSION
 
 from spsvalidator.db.repository import (
     count_articles,
@@ -325,6 +326,7 @@ def download_csv(history_id: str):
         "subject": gettext("Categoria"),
         "message": gettext("Problema"),
         "advise": gettext("Ação de correção"),
+        "guide": gettext("Por que corrigir?"),
     }
     csv_content = build_validation_csv(details["rows"], headers=csv_headers)
     response = make_response(csv_content.encode("utf-8"))
@@ -347,6 +349,8 @@ def view_report(history_id: str):
         history_id=history_id,
         package_name=details["package_name"],
         grouped_report=build_grouped_report(details["rows"]),
+        # versão do packtools que valida o XML
+        validator_version=PACKTOOLS_VERSION,
     )
 
 

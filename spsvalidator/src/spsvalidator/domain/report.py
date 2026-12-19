@@ -36,6 +36,25 @@ def _technical_details(data: dict | None) -> dict:
     }
 
 
+def _row_guide(row: dict) -> str | None:
+    # validações anteriores ao packtools 4.20.0 não têm ``guide``
+    return row.get("guide") or (row.get("data") or {}).get("guide")
+
+
+def _unique_guides(rows: list[dict]) -> list[str]:
+    """Textos ``guide`` distintos das linhas, na ordem em que aparecem.
+
+    O ``guide`` é o mesmo para todas as ocorrências de uma regra; por isso é
+    mostrado uma vez por problema, e não em cada ocorrência.
+    """
+    guides = []
+    for row in rows:
+        guide = _row_guide(row)
+        if guide and guide not in guides:
+            guides.append(guide)
+    return guides
+
+
 def _occurrence_key(*parts: str) -> str:
     """Chave estavel por ocorrencia, usada pelo relatorio HTML para lembrar
     (via localStorage do navegador) quais itens ja foram marcados como corrigidos."""
@@ -58,7 +77,14 @@ def _group_by_message(rows: list[dict], severity: str, category: str) -> list[di
             }
             for index, row in enumerate(message_rows)
         ]
-        problems.append({"message": message, "count": len(occurrences), "occurrences": occurrences})
+        problems.append(
+            {
+                "message": message,
+                "count": len(occurrences),
+                "guides": _unique_guides(message_rows),
+                "occurrences": occurrences,
+            }
+        )
     return problems
 
 

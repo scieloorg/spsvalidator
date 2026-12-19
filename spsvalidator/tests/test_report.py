@@ -160,3 +160,22 @@ def test_build_grouped_report_keeps_messages_without_line_prefix():
     rows = [_row("ERROR", "Renditions", message="pt language is mentioned in the XML")]
     report = build_grouped_report(rows)
     assert report[0]["categories"][0]["problems"][0]["message"] == "pt language is mentioned in the XML"
+
+
+def test_build_grouped_report_shows_guide_once_per_problem():
+    rows = [
+        {**_row("CRITICAL", "permissions", message="no license", advise="a1"), "guide": "why"},
+        {**_row("CRITICAL", "permissions", message="no license", advise="a2"), "guide": "why"},
+    ]
+    problem = build_grouped_report(rows)[0]["categories"][0]["problems"][0]
+    assert problem["guides"] == ["why"]
+
+
+def test_build_grouped_report_reads_guide_from_data_and_skips_empty():
+    rows = [
+        _row("ERROR", "history", message="m", data={"guide": "from data"}),
+        _row("ERROR", "history", message="m", data={"guide": None}),
+        _row("ERROR", "history", message="other"),
+    ]
+    problems = build_grouped_report(rows)[0]["categories"][0]["problems"]
+    assert {p["message"]: p["guides"] for p in problems} == {"m": ["from data"], "other": []}

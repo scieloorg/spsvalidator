@@ -316,6 +316,15 @@ msgstr ""
 msgid "Limpar todas as marcações deste relatório?"
 msgstr ""
 
+#: src/spsvalidator/web/routes.py
+#: src/spsvalidator/web/templates/report.html
+msgid "Por que corrigir?"
+msgstr ""
+
+#: src/spsvalidator/web/templates/report.html
+msgid "Validador XML"
+msgstr ""
+
 #~ msgid "HTML"
 #~ msgstr ""
 

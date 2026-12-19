@@ -316,6 +316,11 @@ msgstr "No se encontraron resultados para los filtros actuales."
 msgid "Limpar todas as marcações deste relatório?"
 msgstr "¿Borrar todas las marcas de este informe?"
 
+#: src/spsvalidator/web/routes.py
+#: src/spsvalidator/web/templates/report.html
+msgid "Por que corrigir?"
+msgstr "¿Por qué corregir?"
+
 #~ msgid "HTML"
 #~ msgstr ""
 

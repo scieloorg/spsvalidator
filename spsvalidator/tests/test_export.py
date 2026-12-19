@@ -42,3 +42,14 @@ def test_build_validation_csv_accepts_custom_headers():
     header_line = content.splitlines()[0]
     assert "Problema" in header_line
     assert "Ação de correção" in header_line
+
+
+def test_build_validation_csv_includes_guide_column():
+    rows = [
+        {"package": "p", "status": "ERROR", "subject": "s", "message": "m", "advise": "a", "guide": "why"},
+        # validação gravada antes do packtools 4.20.0: guide só em data, ou ausente
+        {"package": "p", "status": "ERROR", "subject": "s", "message": "m", "advise": "a", "data": {"guide": "old"}},
+        {"package": "p", "status": "ERROR", "subject": "s", "message": "m", "advise": "a"},
+    ]
+    parsed = list(csv.DictReader(io.StringIO(build_validation_csv(rows))))
+    assert [row["guide"] for row in parsed] == ["why", "old", ""]

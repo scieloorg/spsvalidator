@@ -325,6 +325,7 @@ def download_csv(history_id: str):
         "subject": gettext("Categoria"),
         "message": gettext("Problema"),
         "advise": gettext("Ação de correção"),
+        "guide": gettext("Por que corrigir?"),
     }
     csv_content = build_validation_csv(details["rows"], headers=csv_headers)
     response = make_response(csv_content.encode("utf-8"))

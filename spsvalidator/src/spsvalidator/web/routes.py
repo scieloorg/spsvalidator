@@ -20,6 +20,7 @@ from flask import (
 )
 from flask_babel import gettext
 from packtools import catalogs
+from packtools.version import __version__ as PACKTOOLS_VERSION
 
 from spsvalidator.db.repository import (
     count_articles,
@@ -348,6 +349,8 @@ def view_report(history_id: str):
         history_id=history_id,
         package_name=details["package_name"],
         grouped_report=build_grouped_report(details["rows"]),
+        # versão do packtools que valida o XML
+        validator_version=PACKTOOLS_VERSION,
     )
 
 

@@ -321,6 +321,10 @@ msgstr ""
 msgid "Por que corrigir?"
 msgstr ""
 
+#: src/spsvalidator/web/templates/report.html
+msgid "Validador XML"
+msgstr ""
+
 #~ msgid "HTML"
 #~ msgstr ""
 

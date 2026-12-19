@@ -321,6 +321,10 @@ msgstr "¿Borrar todas las marcas de este informe?"
 msgid "Por que corrigir?"
 msgstr "¿Por qué corregir?"
 
+#: src/spsvalidator/web/templates/report.html
+msgid "Validador XML"
+msgstr "Validador XML"
+
 #~ msgid "HTML"
 #~ msgstr ""
 

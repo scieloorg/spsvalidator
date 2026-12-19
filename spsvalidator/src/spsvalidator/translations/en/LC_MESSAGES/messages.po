@@ -323,6 +323,10 @@ msgstr "Clear all markings in this report?"
 msgid "Por que corrigir?"
 msgstr "Why fix it?"
 
+#: src/spsvalidator/web/templates/report.html
+msgid "Validador XML"
+msgstr "XML validator"
+
 #~ msgid "HTML"
 #~ msgstr ""
 

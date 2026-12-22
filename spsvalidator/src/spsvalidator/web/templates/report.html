@@ -1,3 +1,14 @@
+{#- "Por que corrigir?": o guide do packtools (por que a regra importa, com as fontes) -#}
+{%- macro guide_details(problem) -%}
+  {%- if problem.guides %}
+  <details class="technical-details guide-details">
+    <summary>{{ _("Por que corrigir?") }}</summary>
+    {%- for guide in problem.guides %}
+    <p>{{ guide }}</p>
+    {%- endfor %}
+  </details>
+  {%- endif %}
+{%- endmacro -%}
 <!doctype html>
 <html lang="{{ current_locale }}">
   <head>
@@ -571,6 +582,18 @@
         overflow-wrap: anywhere;
       }
 
+      .guide-details p {
+        margin: 7px 0 0;
+        padding: 9px 11px;
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        background: #f6f8fa;
+        color: var(--text-secondary);
+        font-size: 13px;
+        line-height: 1.5;
+        overflow-wrap: anywhere;
+      }
+
       .empty,
       .no-results {
         padding: 28px;
@@ -661,6 +684,7 @@
             <p class="eyebrow">SciELO · {{ app_display_name }}</p>
             <h1 title="{{ package_name }}">{{ package_name }}</h1>
             <p class="subtitle">{{ _("Relatório de validação agrupado por gravidade e categoria") }}</p>
+            <p class="subtitle validator-version">{{ _("Validador XML") }} {{ validator_version }}</p>
           </div>
         </div>
 
@@ -788,6 +812,7 @@
                       {{ _("Marcar todas como corrigidas") }}
                     </label>
                   </p>
+                  {{ guide_details(problem) }}
                   {% for occurrence in problem.occurrences %}
                   <div
                     class="occurrence"
@@ -825,6 +850,7 @@
                   <div class="occurrence-content">
                     <p><span class="field-label">{{ _("Problema") }}:</span> {{ problem.message }}</p>
                     <p><span class="field-label">{{ _("Ação de correção") }}:</span> {{ occurrence.advise }}</p>
+                    {{ guide_details(problem) }}
                     {% if occurrence.details %}
                     <details class="technical-details">
                       <summary>{{ _("Detalhes técnicos") }}</summary>

@@ -109,6 +109,9 @@ def validate_sps_xml_with_pre(xml_with_pre) -> dict:
             # já traduzidos pelo packtools no idioma ativo (app.sync_packtools_locale)
             "message": result.get("message"),
             "advise": result.get("advice"),
+            # por que a regra importa, com as fontes (SPS, Critérios SciELO);
+            # None nas regras que ainda não têm texto
+            "guide": result.get("guide"),
             "data": dict(result),
         }
         rows.append(row)

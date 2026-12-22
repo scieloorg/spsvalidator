@@ -1,9 +1,9 @@
 """
 Verifica que validate_sps_zip exercita todos os grupos de validação
-definidos no packtools 4.19.5 xml_validator.py.
+definidos no packtools 4.20.0 xml_validator.py.
 
 Três camadas de testes:
-  1. Versão       — packtools 4.19.5 está instalada.
+  1. Versão       — packtools 4.20.0 está instalada.
   2. Cobertura    — cada função validate_* é chamada por validate_sps_zip.
   3. Comportamento — grupos novos no 4.16.x detectam problemas em XML real.
   4. Regressão    — bugs corrigidos no packtools#1230 (TypeError em validate_secs,
@@ -376,10 +376,10 @@ def test_abstract_sem_lang_reporta_issue(tmp_path):
 
 
 def test_packtools_version():
-    """packtools 4.19.5 deve estar instalada."""
+    """packtools 4.20.0 deve estar instalada."""
     import packtools
 
-    assert packtools.__version__ == "4.19.5"
+    assert packtools.__version__ == "4.20.0"
 
 
 # ---------------------------------------------------------------------------
@@ -457,3 +457,26 @@ def test_regression_1230_validate_response_nao_levanta_typeerror(tmp_path):
     assert not typeerrors, (
         "validate_response lançou TypeError — regressão do packtools#1230"
     )
+
+# ---------------------------------------------------------------------------
+# 5. guide (packtools 4.20.0): por que a regra importa, no idioma ativo
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "locale, expected",
+    [("en", "Without <permissions>"), ("pt_BR", "Sem <permissions>"), ("es", "Sin <permissions>")],
+)
+def test_permissions_ausente_traz_guide_no_idioma_ativo(tmp_path, locale, expected):
+    from packtools.sps import i18n
+
+    xml = _article(include_permissions=False)
+    i18n.set_locale(locale)
+    try:
+        result = validate_sps_zip(_make_zip(tmp_path, xml))
+    finally:
+        i18n.set_locale("en")
+    rows = [row for row in result["rows"] if row["subject"] == "permissions" and row.get("guide")]
+    assert rows, "a ausência de <permissions> deve vir com guide"
+    assert rows[0]["guide"].startswith(expected)
+    assert rows[0]["guide"] == rows[0]["data"]["guide"]

@@ -279,3 +279,8 @@ def test_shutdown_route_accepts_valid_token_and_schedules_shutdown(tmp_path):
     assert shutdown_calls == []
     time.sleep(0.5)
     assert shutdown_calls == [True]
+
+
+def test_app_has_no_hardcoded_secret_key(tmp_path):
+    app = create_app(str(tmp_path))
+    assert app.secret_key is None

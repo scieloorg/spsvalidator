@@ -31,7 +31,6 @@ def create_app(
     system_language=None,
 ) -> Flask:
     app = Flask(__name__, static_folder=None)
-    app.secret_key = "spsvalidator-local-secret"
     target_dir = Path(data_dir) if data_dir else Path.home() / ".spsvalidator"
     target_dir.mkdir(parents=True, exist_ok=True)
     db_path = target_dir / "spsvalidator.sqlite3"

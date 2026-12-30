@@ -99,7 +99,7 @@ def test_run_validation_persists_bytes_in_report(monkeypatch, tmp_path):
         filename = "package.zip"
 
         def save(self, destination):
-            Path(destination).write_bytes(b"zip")
+            zipfile.ZipFile(destination, "w").close()
 
     result = validation_service.run_validation(db_path, UploadedFile())
     client = app.test_client()

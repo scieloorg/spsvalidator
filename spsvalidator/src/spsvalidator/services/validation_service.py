@@ -9,7 +9,10 @@ from packtools.sps.pid_provider.xml_sps_lib import XMLWithPre
 
 from spsvalidator.db.repository import insert_validation_result
 from spsvalidator.domain.html_preview import generate_html_previews
-from spsvalidator.domain.validation import validate_sps_xml_with_pre
+from spsvalidator.domain.validation import (
+    validate_package_names,
+    validate_sps_xml_with_pre,
+)
 
 
 def _sha256_of_file(path: str) -> str:
@@ -58,6 +61,8 @@ def run_validation(
             articles.append(result["article"])
             if html_dir:
                 generate_html_previews(xml_with_pre, html_dir, html_asset_urls)
+
+        rows.extend(validate_package_names(zip_path, rows))
 
         status = _compute_status(rows, exceptions)
         history_id = insert_validation_result(

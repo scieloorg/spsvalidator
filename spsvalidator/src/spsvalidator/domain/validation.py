@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import zipfile
 from pathlib import PurePosixPath
 
 from lxml import etree
@@ -8,10 +9,15 @@ from packtools.sps.models.article_license import ArticleLicense
 from packtools.sps.pid_provider.models.article_renditions import ArticleRenditions
 from packtools.sps.pid_provider.models.journal_meta import JournalID, Publisher, Title
 from packtools.sps.pid_provider.xml_sps_lib import XMLWithPre
+from packtools.sps.validation.file_name import validate_package_file_names
 from packtools.sps.validation.xml_node import with_file_lines
 from packtools.sps.validation.xml_validator import get_validation_results
 
 from spsvalidator.domain.metadata import extract_article_snapshot
+
+
+# grupo das regras de nome de arquivo no packtools
+FILE_NAME_SUBJECT = "file name"
 
 
 def _extract_journal_data(xmltree):
@@ -54,6 +60,54 @@ def _expected_renditions(xml_with_pre) -> list[dict]:
     return items
 
 
+def _file_name_rows(package: str, paths: list[str]) -> list[dict]:
+    return [
+        {
+            "package": package,
+            "status": result["response"],
+            "subject": FILE_NAME_SUBJECT,
+            "message": result["message"],
+            "advise": result["advice"],
+            "guide": result["guide"],
+            "data": {**result, "group": FILE_NAME_SUBJECT},
+        }
+        for result in validate_package_file_names(paths)
+        if result["response"] != "OK"
+    ]
+
+
+def _is_system_file(path: str) -> bool:
+    parts = path.split("/")
+    return parts[0] == "__MACOSX" or any(part.startswith(".") for part in parts)
+
+
+def validate_package_names(zip_path: str, xml_rows: list[dict]) -> list[dict]:
+    """Confere os nomes do zip, das pastas e dos arquivos que não são XML.
+
+    O nome de cada XML é conferido em ``validate_sps_xml_with_pre``. Os nomes já
+    apontados em ``xml_rows`` (ex.: imagem citada no XML) não são repetidos.
+    """
+    paths = [os.path.basename(zip_path)]
+    with zipfile.ZipFile(zip_path) as package:
+        for path in package.namelist():
+            if _is_system_file(path):
+                continue
+            if path.endswith(".xml"):
+                path = path[: path.rfind("/") + 1]
+            paths.append(path)
+
+    reported = {
+        row["data"]["got_value"]
+        for row in xml_rows
+        if row.get("subject") == FILE_NAME_SUBJECT
+    }
+    return [
+        row
+        for row in _file_name_rows("", paths)
+        if row["data"]["got_value"] not in reported
+    ]
+
+
 def validate_sps_xml_with_pre(xml_with_pre) -> dict:
     """Valida um único artigo já parseado (``xml_with_pre``).
 
@@ -64,7 +118,7 @@ def validate_sps_xml_with_pre(xml_with_pre) -> dict:
     package = PurePosixPath(xml_with_pre.filename).stem
     files_in_zip = set(xml_with_pre.filenames or [])
 
-    rows = []
+    rows = _file_name_rows(package, [PurePosixPath(xml_with_pre.filename).name])
     exceptions = []
 
     for rendition in _expected_renditions(xml_with_pre):
@@ -138,4 +192,5 @@ def validate_sps_zip(zip_path: str) -> dict:
         rows.extend(result["rows"])
         exceptions.extend(result["exceptions"])
         articles.append(result["article"])
+    rows.extend(validate_package_names(zip_path, rows))
     return {"rows": rows, "exceptions": exceptions, "articles": articles}

@@ -205,6 +205,43 @@
 
       form { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 
+      #validate-form {
+        position: relative;
+        padding: 14px;
+        border: 2px dashed var(--border-strong);
+        border-radius: 6px;
+      }
+      #validate-form.is-dragging { border-color: var(--brand); background: var(--critical-soft); }
+      .file-picker {
+        position: relative;
+        max-width: 100%;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .file-picker input {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        cursor: pointer;
+      }
+      .file-picker input::file-selector-button { cursor: pointer; }
+      .file-picker input:hover + .button { background: var(--surface-subtle); border-color: #aeb5ba; color: var(--text); }
+      .file-picker input:focus-visible + .button { outline: 2px solid var(--focus); outline-offset: 2px; }
+      .file-picker-name { max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+      #zip-drop { display: none; }
+      .is-dragging #zip-drop {
+        display: block;
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+      }
+
       label { color: var(--text-secondary); font-size: 13px; font-weight: 600; }
 
       input[type="text"],
@@ -333,12 +370,19 @@
       <section class="panel">
         <h2>{{ _("Validar pacote SPS") }}</h2>
         <form method="post" action="/validate" enctype="multipart/form-data" id="validate-form">
-          <input type="file" name="package_zip" accept=".zip" required />
+          <div class="file-picker">
+            <input type="file" name="package_zip" accept=".zip" required aria-label="{{ _("Escolher arquivo") }}" />
+            <span class="button" aria-hidden="true">{{ _("Escolher arquivo") }}</span>
+            <span class="file-picker-name" aria-hidden="true">{{ _("Nenhum arquivo escolhido") }}</span>
+          </div>
+          <span class="muted">{{ _("ou arraste o arquivo .zip para esta área") }}</span>
+          <input type="file" id="zip-drop" multiple tabindex="-1" aria-hidden="true" title="{{ _("ou arraste o arquivo .zip para esta área") }}" />
           <button type="submit" id="validate-button" class="button button-primary">
             <span class="spinner" aria-hidden="true"></span>
             <span class="button-label">{{ _("Validar") }}</span>
           </button>
         </form>
+        <p id="drop-error" class="error" role="alert" hidden></p>
         {% if error_message %}
         <p class="error">{{ error_message }}</p>
         {% endif %}
@@ -440,6 +484,10 @@
       var csvSavedTemplate = {{ _("Arquivo salvo em {path}")|tojson }};
       var csvFailedMessage = {{ _("Falha ao baixar CSV.")|tojson }};
       var validatingLabel = {{ _("Validando...")|tojson }};
+      var noFileLabel = {{ _("Nenhum arquivo escolhido")|tojson }};
+      var chooseFileMessage = {{ _("Escolha um arquivo .zip.")|tojson }};
+      var dropOneFileMessage = {{ _("Solte um arquivo .zip por vez.")|tojson }};
+      var dropZipOnlyMessage = {{ _("Apenas arquivos .zip SPS são suportados.")|tojson }};
 
       function bindValidateForm() {
         var form = document.getElementById("validate-form");
@@ -469,6 +517,101 @@
       }
 
       bindValidateForm();
+
+      /* O campo #zip-drop cobre a área durante o arrasto: na janela do modo
+         desktop, o WebKit só entrega o arquivo a um campo nativo. */
+      function bindFilePicker() {
+        var form = document.getElementById("validate-form");
+        var input = form.querySelector("input[name='package_zip']");
+        var dropInput = document.getElementById("zip-drop");
+        var error = document.getElementById("drop-error");
+        var fileName = form.querySelector(".file-picker-name");
+        var draggingFromPage = false;
+        var leaveTimer = null;
+
+        function hasFiles(event) {
+          var types = Array.from(event.dataTransfer.types);
+          return !draggingFromPage && (types.includes("Files") || types.includes("text/uri-list"));
+        }
+
+        function showError(message) {
+          error.textContent = message;
+          error.hidden = !message;
+        }
+
+        function showSelectedFile() {
+          var file = input.files[0];
+          fileName.textContent = file ? file.name : noFileLabel;
+          input.title = file ? file.name : noFileLabel;
+          input.setCustomValidity(file ? "" : chooseFileMessage);
+        }
+
+        window.addEventListener("dragstart", function () {
+          draggingFromPage = true;
+        });
+        window.addEventListener("dragend", function () {
+          draggingFromPage = false;
+        });
+
+        window.addEventListener("dragover", function (event) {
+          clearTimeout(leaveTimer);
+          if (!hasFiles(event)) {
+            return;
+          }
+          var inside = form.contains(event.target);
+          form.classList.toggle("is-dragging", inside);
+          if (event.target !== dropInput) {
+            event.preventDefault();
+            event.dataTransfer.dropEffect = inside ? "copy" : "none";
+          }
+        });
+
+        /* Entre dois elementos também há dragleave; só o último não é seguido
+           de outro dragover. */
+        window.addEventListener("dragleave", function () {
+          clearTimeout(leaveTimer);
+          leaveTimer = setTimeout(function () {
+            form.classList.remove("is-dragging");
+          }, 100);
+        });
+
+        window.addEventListener("drop", function (event) {
+          if (hasFiles(event) && event.target !== dropInput) {
+            event.preventDefault();
+          }
+          setTimeout(function () {
+            form.classList.remove("is-dragging");
+          }, 0);
+        });
+
+        dropInput.addEventListener("change", function () {
+          var files = dropInput.files;
+          if (!files.length) {
+            return;
+          }
+          if (files.length > 1) {
+            showError(dropOneFileMessage);
+          } else if (!files[0].name.toLowerCase().endsWith(".zip")) {
+            showError(dropZipOnlyMessage);
+          } else {
+            var selected = new DataTransfer();
+            selected.items.add(files[0]);
+            input.files = selected.files;
+            showSelectedFile();
+            showError("");
+          }
+          dropInput.value = "";
+        });
+
+        input.addEventListener("change", function () {
+          showSelectedFile();
+          showError("");
+        });
+
+        showSelectedFile();
+      }
+
+      bindFilePicker();
 
       function bindTabs() {
         var tabs = document.querySelectorAll(".tab");

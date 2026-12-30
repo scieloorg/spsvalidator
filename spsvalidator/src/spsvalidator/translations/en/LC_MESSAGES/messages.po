@@ -230,6 +230,26 @@ msgstr "Authors"
 msgid "Arquivo salvo em {path}"
 msgstr "File saved to {path}"
 
+#: src/spsvalidator/web/templates/index.html
+msgid "Escolher arquivo"
+msgstr "Choose file"
+
+#: src/spsvalidator/web/templates/index.html
+msgid "Nenhum arquivo escolhido"
+msgstr "No file chosen"
+
+#: src/spsvalidator/web/templates/index.html
+msgid "Escolha um arquivo .zip."
+msgstr "Choose a .zip file."
+
+#: src/spsvalidator/web/templates/index.html
+msgid "ou arraste o arquivo .zip para esta área"
+msgstr "or drag the .zip file to this area"
+
+#: src/spsvalidator/web/templates/index.html
+msgid "Solte um arquivo .zip por vez."
+msgstr "Drop one .zip file at a time."
+
 #: src/spsvalidator/web/templates/index.html:413
 msgid "Falha ao baixar CSV."
 msgstr "Failed to download CSV."

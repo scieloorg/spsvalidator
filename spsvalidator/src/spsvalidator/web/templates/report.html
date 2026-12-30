@@ -9,6 +9,11 @@
   </details>
   {%- endif %}
 {%- endmacro -%}
+{%- macro xml_name_line(occurrence) -%}
+  {%- if occurrence.xml_name %}
+  <p class="xml-name"><span class="field-label">{{ _("Arquivo XML") }}:</span> {{ occurrence.xml_name }}</p>
+  {%- endif %}
+{%- endmacro -%}
 <!doctype html>
 <html lang="{{ current_locale }}">
   <head>
@@ -291,6 +296,24 @@
         background: var(--brand);
         color: #fff;
       }
+
+      .xml-filter {
+        min-width: 0;
+        flex: 0 1 300px;
+      }
+
+      .xml-filter select {
+        width: 100%;
+        min-height: 34px;
+        padding: 6px 8px;
+        border: 1px solid var(--border-strong);
+        border-radius: 5px;
+        background: var(--surface);
+        color: var(--text);
+        font-size: 12px;
+      }
+
+      .xml-filter select:focus { border-color: var(--focus); outline-offset: 0; }
 
       .search {
         position: relative;
@@ -638,6 +661,7 @@
         .summary-item:nth-child(2n) { border-right: 0; }
 
         .toolbar { align-items: stretch; flex-direction: column; }
+        .xml-filter { flex: none; }
         .search { width: 100%; max-width: none; }
 
         .category-body { padding-left: 18px; }
@@ -750,6 +774,16 @@
           </button>
           {% endfor %}
         </div>
+        {% if xml_counts|length > 1 %}
+        <form method="get" class="xml-filter" autocomplete="off">
+          <select id="xml-filter" name="xml" aria-label="{{ _('Filtrar por arquivo XML') }}">
+            <option value="">{{ _("Todos os arquivos XML (%(count)s)", count=xml_counts|length) }}</option>
+            {% for name, count in xml_counts.items() %}
+            <option value="{{ name }}" {% if name == selected_xml %}selected{% endif %}>{{ name }} ({{ count }})</option>
+            {% endfor %}
+          </select>
+        </form>
+        {% endif %}
         <label class="search">
           <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
           <span hidden>{{ _("Buscar no relatório") }}</span>
@@ -794,7 +828,7 @@
             <div class="category-body">
               {% for problem in category.problems %}
                 {% if problem.count > 1 %}
-                <details class="problem-group" data-search-text="{{ (problem.message ~ ' ' ~ problem.occurrences|map(attribute='advise')|join(' '))|lower|e }}">
+                <details class="problem-group" data-search-text="{{ (problem.message ~ ' ' ~ problem.occurrences|map(attribute='xml_name')|select|unique|join(' ') ~ ' ' ~ problem.occurrences|map(attribute='advise')|join(' '))|lower|e }}">
                   <summary>
                     <span class="problem-heading">
                       <svg class="chevron" aria-hidden="true" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
@@ -817,9 +851,10 @@
                   <div
                     class="occurrence"
                     data-key="{{ occurrence.key }}"
-                    data-search-text="{{ (problem.message ~ ' ' ~ occurrence.advise ~ ' ' ~ occurrence.details.values()|join(' '))|lower|e }}"
+                    data-search-text="{{ (problem.message ~ ' ' ~ (occurrence.xml_name or '') ~ ' ' ~ occurrence.advise ~ ' ' ~ occurrence.details.values()|join(' '))|lower|e }}"
                   >
                     <div class="occurrence-content">
+                      {{ xml_name_line(occurrence) }}
                       <p><span class="field-label">{{ _("Ação de correção") }}:</span> {{ occurrence.advise }}</p>
                       {% if occurrence.details %}
                       <details class="technical-details">
@@ -845,9 +880,10 @@
                 <div
                   class="occurrence"
                   data-key="{{ occurrence.key }}"
-                  data-search-text="{{ (problem.message ~ ' ' ~ occurrence.advise ~ ' ' ~ occurrence.details.values()|join(' '))|lower|e }}"
+                  data-search-text="{{ (problem.message ~ ' ' ~ (occurrence.xml_name or '') ~ ' ' ~ occurrence.advise ~ ' ' ~ occurrence.details.values()|join(' '))|lower|e }}"
                 >
                   <div class="occurrence-content">
+                    {{ xml_name_line(occurrence) }}
                     <p><span class="field-label">{{ _("Problema") }}:</span> {{ problem.message }}</p>
                     <p><span class="field-label">{{ _("Ação de correção") }}:</span> {{ occurrence.advise }}</p>
                     {{ guide_details(problem) }}
@@ -1060,6 +1096,13 @@
         var searchInput = document.getElementById("report-search");
         if (searchInput) {
           searchInput.addEventListener("input", applyReportFilters);
+        }
+
+        var xmlFilter = document.getElementById("xml-filter");
+        if (xmlFilter) {
+          xmlFilter.addEventListener("change", function () {
+            xmlFilter.form.submit();
+          });
         }
       }
 

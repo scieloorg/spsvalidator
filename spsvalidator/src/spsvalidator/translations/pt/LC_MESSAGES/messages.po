@@ -325,6 +325,15 @@ msgstr ""
 msgid "Validador XML"
 msgstr ""
 
+#: src/spsvalidator/web/templates/report.html
+msgid "Filtrar por arquivo XML"
+msgstr ""
+
+#: src/spsvalidator/web/templates/report.html
+#, python-format
+msgid "Todos os arquivos XML (%(count)s)"
+msgstr ""
+
 #~ msgid "HTML"
 #~ msgstr ""
 

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+from collections import Counter
 
 SEVERITY_ORDER = ("CRITICAL", "ERROR", "WARNING")
 
@@ -55,6 +56,11 @@ def _unique_guides(rows: list[dict]) -> list[str]:
     return guides
 
 
+def _xml_name(row: dict) -> str | None:
+    package = row.get("package")
+    return f"{package}.xml" if package else None
+
+
 def _occurrence_key(*parts: str) -> str:
     """Chave estavel por ocorrencia, usada pelo relatorio HTML para lembrar
     (via localStorage do navegador) quais itens ja foram marcados como corrigidos."""
@@ -62,7 +68,30 @@ def _occurrence_key(*parts: str) -> str:
     return digest[:12]
 
 
-def _group_by_message(rows: list[dict], severity: str, category: str) -> list[dict]:
+def _with_occurrence_keys(rows: list[dict]) -> list[dict]:
+    """Linhas com a chave da ocorrência, calculada sobre o pacote inteiro."""
+    positions: dict[tuple, int] = {}
+    keyed_rows = []
+    for row in rows:
+        group = (
+            row.get("status") or "",
+            row.get("subject") or "",
+            _problem_message(row.get("message") or ""),
+        )
+        index = positions.get(group, 0)
+        positions[group] = index + 1
+        key = _occurrence_key(*group, row.get("advise") or "", str(index))
+        keyed_rows.append({**row, "key": key})
+    return keyed_rows
+
+
+def count_occurrences_by_xml(rows: list[dict]) -> dict[str, int]:
+    """Total de ocorrências de cada XML do pacote, em ordem alfabética."""
+    counts = Counter(name for name in map(_xml_name, rows) if name)
+    return dict(sorted(counts.items()))
+
+
+def _group_by_message(rows: list[dict]) -> list[dict]:
     groups: dict[str, list[dict]] = {}
     for row in rows:
         message = _problem_message(row.get("message") or "")
@@ -71,11 +100,12 @@ def _group_by_message(rows: list[dict], severity: str, category: str) -> list[di
     for message, message_rows in sorted(groups.items(), key=lambda item: (-len(item[1]), item[0])):
         occurrences = [
             {
-                "key": _occurrence_key(severity, category, message, row.get("advise") or "", str(index)),
+                "key": row["key"],
+                "xml_name": _xml_name(row),
                 "advise": row.get("advise"),
                 "details": _technical_details(row.get("data")),
             }
-            for index, row in enumerate(message_rows)
+            for row in message_rows
         ]
         problems.append(
             {
@@ -96,7 +126,7 @@ def _group_by_category(rows: list[dict]) -> dict[str, list[dict]]:
     return categories
 
 
-def build_grouped_report(rows: list[dict]) -> list[dict]:
+def build_grouped_report(rows: list[dict], xml_name: str | None = None) -> list[dict]:
     """Agrupa ocorrencias de validacao por gravidade, categoria e mensagem.
 
     Gravidades seguem ordem fixa (CRITICAL, ERROR, WARNING); categorias dentro de
@@ -105,7 +135,14 @@ def build_grouped_report(rows: list[dict]) -> list[dict]:
     para nao repetir o mesmo texto uma vez por ocorrencia. Cada ocorrencia recebe uma
     chave estavel (``key``) usada pelo relatorio HTML para persistir, no navegador,
     quais itens ja foram marcados como corrigidos.
+
+    Com ``xml_name``, o relatorio traz so as ocorrencias desse XML, com as mesmas
+    chaves do relatorio completo.
     """
+    rows = _with_occurrence_keys(rows)
+    if xml_name:
+        rows = [row for row in rows if _xml_name(row) == xml_name]
+
     by_severity: dict[str, list[dict]] = {}
     for row in rows:
         by_severity.setdefault(row.get("status") or "", []).append(row)
@@ -120,7 +157,7 @@ def build_grouped_report(rows: list[dict]) -> list[dict]:
             {
                 "name": name,
                 "count": len(category_rows),
-                "problems": _group_by_message(category_rows, severity, name),
+                "problems": _group_by_message(category_rows),
             }
             for name, category_rows in sorted(categories.items())
         ]

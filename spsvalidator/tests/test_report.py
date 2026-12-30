@@ -1,4 +1,7 @@
-from spsvalidator.domain.report import build_grouped_report
+from spsvalidator.domain.report import (
+    build_grouped_report,
+    count_occurrences_by_xml,
+)
 
 
 def _row(status, subject, message="msg", advise="advise", data=None):
@@ -179,3 +182,42 @@ def test_build_grouped_report_reads_guide_from_data_and_skips_empty():
     ]
     problems = build_grouped_report(rows)[0]["categories"][0]["problems"]
     assert {p["message"]: p["guides"] for p in problems} == {"m": ["from data"], "other": []}
+
+
+def test_build_grouped_report_shows_xml_name_of_each_occurrence():
+    rows = [
+        {**_row("ERROR", "fig", message="no @id"), "package": "artigo-01"},
+        {**_row("ERROR", "fig", message="no @id"), "package": "artigo-02"},
+        {**_row("ERROR", "fig", message="no @id"), "package": None},
+    ]
+    problem = build_grouped_report(rows)[0]["categories"][0]["problems"][0]
+    assert [o["xml_name"] for o in problem["occurrences"]] == [
+        "artigo-01.xml",
+        "artigo-02.xml",
+        None,
+    ]
+
+
+def test_count_occurrences_by_xml_sorts_names_and_skips_rows_without_package():
+    rows = [
+        {**_row("ERROR", "fig"), "package": "b"},
+        {**_row("ERROR", "fig"), "package": "a"},
+        {**_row("ERROR", "abstract"), "package": "b"},
+        {**_row("ERROR", "fig"), "package": None},
+    ]
+    assert list(count_occurrences_by_xml(rows).items()) == [("a.xml", 1), ("b.xml", 2)]
+
+
+def test_build_grouped_report_filtered_by_xml_keeps_occurrence_keys():
+    rows = [
+        {**_row("ERROR", "fig", message="no @id"), "package": "a"},
+        {**_row("ERROR", "fig", message="no @id"), "package": "b"},
+        {**_row("CRITICAL", "history"), "package": "a"},
+    ]
+    full = build_grouped_report(rows)
+    filtered = build_grouped_report(rows, "b.xml")
+
+    key_of_b = full[1]["categories"][0]["problems"][0]["occurrences"][1]["key"]
+    assert [(g["severity"], g["count"]) for g in filtered] == [("ERROR", 1)]
+    occurrences = filtered[0]["categories"][0]["problems"][0]["occurrences"]
+    assert [(o["xml_name"], o["key"]) for o in occurrences] == [("b.xml", key_of_b)]

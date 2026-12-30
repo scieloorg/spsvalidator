@@ -31,7 +31,10 @@ from spsvalidator.db.repository import (
     list_validations,
 )
 from spsvalidator.domain.export import build_validation_csv
-from spsvalidator.domain.report import build_grouped_report
+from spsvalidator.domain.report import (
+    build_grouped_report,
+    count_occurrences_by_xml,
+)
 from spsvalidator.services.validation_service import run_validation
 
 web_blueprint = Blueprint(
@@ -344,11 +347,17 @@ def view_report(history_id: str):
     details = get_validation_details(current_app.config["DB_PATH"], history_id)
     if details is None:
         abort(404)
+    xml_counts = count_occurrences_by_xml(details["rows"])
+    selected_xml = request.args.get("xml")
+    if selected_xml not in xml_counts:
+        selected_xml = None
     return render_template(
         "report.html",
         history_id=history_id,
         package_name=details["package_name"],
-        grouped_report=build_grouped_report(details["rows"]),
+        grouped_report=build_grouped_report(details["rows"], selected_xml),
+        xml_counts=xml_counts,
+        selected_xml=selected_xml,
         # versão do packtools que valida o XML
         validator_version=PACKTOOLS_VERSION,
     )

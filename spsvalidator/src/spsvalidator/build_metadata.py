@@ -4,35 +4,25 @@ import platform
 
 from flask_babel import gettext
 
-from spsvalidator import build_info
-from spsvalidator.version import is_running_from_source
+from spsvalidator.version import is_running_from_source, load_build_info
+
+
+def _runtime_platform() -> str:
+    system = platform.system()
+    return "macOS" if system == "Darwin" else system
 
 
 def get_footer_build_label() -> str:
-    if (
-        not is_running_from_source()
-        and build_info.BUILD_MACOS_VERSION != "development"
-        and build_info.BUILD_PLATFORM == "macOS"
-        and platform.system() == "Darwin"
-    ):
+    runtime_platform = _runtime_platform()
+    build_info = None if is_running_from_source() else load_build_info()
+
+    if build_info is None or build_info.BUILD_PLATFORM != runtime_platform:
         return gettext(
-            "Compilado para macOS %(version)s",
-            version=build_info.BUILD_MACOS_VERSION,
+            "Build de desenvolvimento (%(platform)s)",
+            platform=runtime_platform,
         )
 
-    runtime_platform = platform.system()
-
-    if runtime_platform == "Darwin":
-        mac_version = platform.mac_ver()[0]
-        build_number = platform.mac_ver()[2]
-        version_label = mac_version
-
-        if build_number:
-            version_label = f"{mac_version} ({build_number})"
-
-        return gettext("Compilado para macOS %(version)s", version=version_label)
-
-    return gettext(
-        "Build de desenvolvimento (%(platform)s)",
-        platform=runtime_platform,
-    )
+    build_platform = build_info.BUILD_PLATFORM
+    if build_info.BUILD_MACOS_VERSION != "development":
+        build_platform = f"{build_platform} {build_info.BUILD_MACOS_VERSION}"
+    return gettext("Compilado para %(platform)s", platform=build_platform)

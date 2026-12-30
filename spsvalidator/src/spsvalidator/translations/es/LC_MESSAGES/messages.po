@@ -19,12 +19,12 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: src/spsvalidator/build_metadata.py:18 src/spsvalidator/build_metadata.py:32
+#: src/spsvalidator/build_metadata.py:28
 #, python-format
-msgid "Compilado para macOS %(version)s"
-msgstr "Compilado para macOS %(version)s"
+msgid "Compilado para %(platform)s"
+msgstr "Compilado para %(platform)s"
 
-#: src/spsvalidator/build_metadata.py:35
+#: src/spsvalidator/build_metadata.py:20
 #, python-format
 msgid "Build de desenvolvimento (%(platform)s)"
 msgstr "Build de desarrollo (%(platform)s)"

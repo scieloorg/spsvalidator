@@ -1,32 +1,64 @@
-from spsvalidator import build_info, build_metadata
+from types import SimpleNamespace
+
+import pytest
+
+from spsvalidator import build_metadata
 
 
-def test_footer_shows_macos_label_when_built_and_running_on_macos(monkeypatch):
-    monkeypatch.setattr(build_metadata, "is_running_from_source", lambda: False)
-    monkeypatch.setattr(build_info, "BUILD_PLATFORM", "macOS")
-    monkeypatch.setattr(build_info, "BUILD_MACOS_VERSION", "15.0 (24A335)")
-    monkeypatch.setattr(build_metadata.platform, "system", lambda: "Darwin")
+def _simulate(monkeypatch, *, system, build_info=None, from_source=False):
+    monkeypatch.setattr(build_metadata, "is_running_from_source", lambda: from_source)
+    monkeypatch.setattr(build_metadata, "load_build_info", lambda: build_info)
+    monkeypatch.setattr(build_metadata.platform, "system", lambda: system)
 
-    assert "macOS" in build_metadata.get_footer_build_label()
+
+def _build_info(platform_name, macos_version="development"):
+    return SimpleNamespace(
+        APP_VERSION="0.6.0",
+        BUILD_PLATFORM=platform_name,
+        BUILD_MACOS_VERSION=macos_version,
+    )
+
+
+@pytest.mark.parametrize(
+    "system, build_info, expected",
+    [
+        ("Windows", _build_info("Windows"), "Compilado para Windows"),
+        ("Linux", _build_info("Linux"), "Compilado para Linux"),
+        (
+            "Darwin",
+            _build_info("macOS", "15.0 (24A335)"),
+            "Compilado para macOS 15.0 (24A335)",
+        ),
+    ],
+)
+def test_footer_shows_build_platform_when_packaged(
+    monkeypatch, system, build_info, expected
+):
+    _simulate(monkeypatch, system=system, build_info=build_info)
+
+    assert build_metadata.get_footer_build_label() == expected
 
 
 def test_footer_ignores_stale_macos_build_info_on_other_platforms(monkeypatch):
-    """build_info.py desatualizado (ex.: gerado num build macOS anterior e
-    reaproveitado sem regenerar) nao deve fazer o rodape mentir sobre a
-    plataforma real de execucao."""
-    monkeypatch.setattr(build_metadata, "is_running_from_source", lambda: False)
-    monkeypatch.setattr(build_info, "BUILD_PLATFORM", "macOS")
-    monkeypatch.setattr(build_info, "BUILD_MACOS_VERSION", "15.0 (24A335)")
-    monkeypatch.setattr(build_metadata.platform, "system", lambda: "Windows")
+    """build_info.py de outra plataforma nao deve fazer o rodape mentir."""
+    _simulate(
+        monkeypatch,
+        system="Windows",
+        build_info=_build_info("macOS", "15.0 (24A335)"),
+    )
 
     assert "macOS" not in build_metadata.get_footer_build_label()
 
 
-def test_footer_shows_dev_label_when_running_from_source(monkeypatch):
-    monkeypatch.setattr(build_metadata, "is_running_from_source", lambda: True)
-    monkeypatch.setattr(build_metadata.platform, "system", lambda: "Windows")
+@pytest.mark.parametrize(
+    "system, expected",
+    [
+        ("Windows", "Build de desenvolvimento (Windows)"),
+        ("Linux", "Build de desenvolvimento (Linux)"),
+        ("Darwin", "Build de desenvolvimento (macOS)"),
+    ],
+)
+def test_footer_shows_dev_label_when_running_from_source(monkeypatch, system, expected):
+    _simulate(monkeypatch, system=system, from_source=True)
 
-    label = build_metadata.get_footer_build_label()
-
-    assert "macOS" not in label
-    assert "Windows" in label
+    assert build_metadata.get_footer_build_label() == expected

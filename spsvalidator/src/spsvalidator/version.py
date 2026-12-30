@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import tomllib
+from importlib import metadata
 from pathlib import Path
 
 
@@ -19,14 +20,24 @@ def is_running_from_source() -> bool:
     return _pyproject_path().is_file()
 
 
+def load_build_info():
+    """Módulo build_info gerado no empacotamento, ou None se não houve um."""
+    try:
+        from spsvalidator import build_info
+    except ImportError:
+        return None
+    return build_info
+
+
 def _load_version() -> str:
     if is_running_from_source():
         with _pyproject_path().open("rb") as file_pointer:
             data = tomllib.load(file_pointer)
         return str(data["project"]["version"])
-    from spsvalidator import build_info
-
-    return build_info.APP_VERSION
+    build_info = load_build_info()
+    if build_info is not None:
+        return build_info.APP_VERSION
+    return metadata.version("spsvalidator")
 
 
 __version__ = _load_version()

@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 from pathlib import PurePosixPath
 
+from flask_babel import gettext
 from lxml import etree
 from packtools.sps.models.article_license import ArticleLicense
 from packtools.sps.pid_provider.models.article_renditions import ArticleRenditions
@@ -74,8 +75,14 @@ def validate_sps_xml_with_pre(xml_with_pre) -> dict:
                 "package": package,
                 "status": "ERROR",
                 "subject": "Renditions",
-                "message": f"{lang} language is mentioned in the XML but its PDF file not present in the package.",
-                "advise": f"Add the {lang} PDF file to the package or remove the {lang} rendition reference from the XML.",
+                "message": gettext(
+                    "O XML menciona o idioma %(lang)s, mas o PDF desse idioma não está no pacote.",
+                    lang=lang,
+                ),
+                "advise": gettext(
+                    "Adicione ao pacote o PDF do idioma %(lang)s ou retire do XML a referência a esse idioma.",
+                    lang=lang,
+                ),
                 "data": rendition,
             })
 
@@ -86,8 +93,14 @@ def validate_sps_xml_with_pre(xml_with_pre) -> dict:
                 "package": package,
                 "status": "CRITICAL",
                 "subject": "Assets",
-                "message": f"{name} file is mentioned in the XML but not present in the package.",
-                "advise": f"Add the {name} file to the package or remove its reference from the XML.",
+                "message": gettext(
+                    "O XML menciona o arquivo %(name)s, mas ele não está no pacote.",
+                    name=name,
+                ),
+                "advise": gettext(
+                    "Adicione ao pacote o arquivo %(name)s ou retire do XML a referência a ele.",
+                    name=name,
+                ),
                 "data": {**asset, "xml_path": xml_with_pre.filename},
             })
 

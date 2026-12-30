@@ -33,6 +33,30 @@ msgstr "Build de desarrollo (%(platform)s)"
 msgid "PDF principal"
 msgstr "PDF principal"
 
+#: src/spsvalidator/web/routes.py
+msgid "Voltar ao histórico"
+msgstr "Volver al historial"
+
+#: src/spsvalidator/domain/validation.py
+#, python-format
+msgid "O XML menciona o idioma %(lang)s, mas o PDF desse idioma não está no pacote."
+msgstr "El XML menciona el idioma %(lang)s, pero el PDF de ese idioma no está en el paquete."
+
+#: src/spsvalidator/domain/validation.py
+#, python-format
+msgid "Adicione ao pacote o PDF do idioma %(lang)s ou retire do XML a referência a esse idioma."
+msgstr "Agregue al paquete el PDF del idioma %(lang)s o quite del XML la referencia a ese idioma."
+
+#: src/spsvalidator/domain/validation.py
+#, python-format
+msgid "O XML menciona o arquivo %(name)s, mas ele não está no pacote."
+msgstr "El XML menciona el archivo %(name)s, pero no está en el paquete."
+
+#: src/spsvalidator/domain/validation.py
+#, python-format
+msgid "Adicione ao pacote o arquivo %(name)s ou retire do XML a referência a ele."
+msgstr "Agregue al paquete el archivo %(name)s o quite del XML la referencia a él."
+
 #: src/spsvalidator/web/routes.py:206
 msgid "Selecione um arquivo .zip para validar."
 msgstr "Seleccione un archivo .zip para validar."
@@ -68,17 +92,17 @@ msgstr "Acción de corrección"
 #: src/spsvalidator/web/templates/_history_list.html:2
 #: src/spsvalidator/web/templates/index.html:351
 msgid "Válido"
-msgstr ""
+msgstr "Válido"
 
 #: src/spsvalidator/web/templates/_history_list.html:2
 #: src/spsvalidator/web/templates/index.html:352
 msgid "Inválido"
-msgstr ""
+msgstr "Inválido"
 
 #: src/spsvalidator/web/templates/_history_list.html:2
 #: src/spsvalidator/web/templates/index.html:353
 msgid "Erro"
-msgstr ""
+msgstr "Error"
 
 #: src/spsvalidator/web/templates/_history_list.html:7
 msgid "Data"
@@ -87,23 +111,23 @@ msgstr "Fecha"
 #: src/spsvalidator/web/templates/_history_list.html:9
 #: src/spsvalidator/web/templates/index.html:386
 msgid "Status"
-msgstr ""
+msgstr "Estado"
 
 #: src/spsvalidator/web/templates/_history_list.html:10
 msgid "XMLs"
-msgstr ""
+msgstr "XML"
 
 #: src/spsvalidator/web/templates/_history_list.html:11
 msgid "CRITICAL"
-msgstr ""
+msgstr "CRITICAL"
 
 #: src/spsvalidator/web/templates/_history_list.html:12
 msgid "ERROR"
-msgstr ""
+msgstr "ERROR"
 
 #: src/spsvalidator/web/templates/_history_list.html:13
 msgid "WARNING"
-msgstr ""
+msgstr "WARNING"
 
 #: src/spsvalidator/web/templates/_history_list.html:14
 msgid "Exceções"
@@ -142,7 +166,7 @@ msgstr "Vista previa HTML"
 
 #: src/spsvalidator/web/templates/_history_list.html:114
 msgid "Nenhum pacote encontrado com esse filtro."
-msgstr ""
+msgstr "No se encontraron paquetes con este filtro."
 
 #: src/spsvalidator/web/templates/_history_list.html:116
 msgid "Nenhum pacote validado ainda."
@@ -155,17 +179,17 @@ msgstr "Paginación"
 #: src/spsvalidator/web/templates/_history_list.html:122
 #, python-format
 msgid "Página %(page)s de %(total_pages)s (%(total)s pacotes)"
-msgstr ""
+msgstr "Página %(page)s de %(total_pages)s (%(total)s paquetes)"
 
 #: src/spsvalidator/web/templates/_history_list.html:130
 #: src/spsvalidator/web/templates/_history_list.html:132
 msgid "Anterior"
-msgstr ""
+msgstr "Anterior"
 
 #: src/spsvalidator/web/templates/_history_list.html:152
 #: src/spsvalidator/web/templates/_history_list.html:154
 msgid "Próxima"
-msgstr ""
+msgstr "Siguiente"
 
 #: src/spsvalidator/web/templates/index.html:311
 msgid "Validação de pacotes SPS"
@@ -177,7 +201,7 @@ msgstr "Validar paquete SPS"
 
 #: src/spsvalidator/web/templates/index.html:323
 msgid "Validar"
-msgstr ""
+msgstr "Validar"
 
 #: src/spsvalidator/web/templates/index.html:334
 msgid "Artigos"
@@ -193,27 +217,61 @@ msgstr "Paquetes validados"
 
 #: src/spsvalidator/web/templates/index.html:347
 msgid "Buscar pelo nome do pacote"
-msgstr ""
+msgstr "Buscar por nombre del paquete"
 
 #: src/spsvalidator/web/templates/index.html:350
 msgid "Todos"
-msgstr ""
+msgstr "Todos"
 
 #: src/spsvalidator/web/templates/index.html:355
 msgid "Itens por página"
-msgstr ""
+msgstr "Elementos por página"
 
 #: src/spsvalidator/web/templates/index.html:364
 msgid "Buscar"
-msgstr ""
+msgstr "Buscar"
 
 #: src/spsvalidator/web/templates/index.html:366
 msgid "Limpar"
-msgstr ""
+msgstr "Limpiar"
 
 #: src/spsvalidator/web/templates/index.html:381
 msgid "Arquivo XML"
 msgstr "Archivo XML"
+
+#: src/spsvalidator/web/templates/_articles_list.html
+#, python-format
+msgid "Filtrando por pacote: %(name)s"
+msgstr "Filtrando por paquete: %(name)s"
+
+#: src/spsvalidator/web/templates/_articles_list.html
+msgid "Limpar filtro"
+msgstr "Limpiar filtro"
+
+#: src/spsvalidator/web/templates/_articles_list.html
+msgid "Data da validação"
+msgstr "Fecha de validación"
+
+#: src/spsvalidator/web/templates/_articles_list.html
+msgid "OK"
+msgstr "OK"
+
+#: src/spsvalidator/web/templates/_articles_list.html
+msgid "Com ocorrências"
+msgstr "Con ocurrencias"
+
+#: src/spsvalidator/web/templates/_articles_list.html
+msgid "Nenhum artigo encontrado com esse filtro."
+msgstr "No se encontraron artículos con este filtro."
+
+#: src/spsvalidator/web/templates/_articles_list.html
+msgid "Nenhum artigo validado ainda."
+msgstr "Ningún artículo validado todavía."
+
+#: src/spsvalidator/web/templates/_articles_list.html
+#, python-format
+msgid "Página %(page)s de %(total_pages)s (%(total)s artigos)"
+msgstr "Página %(page)s de %(total_pages)s (%(total)s artículos)"
 
 #: src/spsvalidator/web/templates/index.html:382
 msgid "Título"
@@ -231,6 +289,27 @@ msgstr "Archivo guardado en {path}"
 #: src/spsvalidator/web/templates/index.html:413
 msgid "Falha ao baixar CSV."
 msgstr "Error al descargar CSV."
+
+#: src/spsvalidator/web/templates/index.html
+msgid "Encerrar SPS Validator"
+msgstr "Cerrar SPS Validator"
+
+#: src/spsvalidator/web/templates/index.html
+#, python-format
+msgid "Servidor em execução em %(url)s"
+msgstr "Servidor en ejecución en %(url)s"
+
+#: src/spsvalidator/web/templates/index.html
+msgid "Encerrar o SPS Validator? O servidor local será finalizado e esta aba deixará de funcionar."
+msgstr "¿Cerrar SPS Validator? El servidor local se detendrá y esta pestaña dejará de funcionar."
+
+#: src/spsvalidator/web/templates/index.html
+msgid "SPS Validator encerrado. Você já pode fechar esta aba."
+msgstr "SPS Validator se ha cerrado. Ya puede cerrar esta pestaña."
+
+#: src/spsvalidator/web/templates/index.html
+msgid "Não foi possível encerrar o servidor."
+msgstr "No se pudo cerrar el servidor."
 
 #: src/spsvalidator/web/templates/index.html:414
 msgid "Validando..."

@@ -92,7 +92,7 @@ def main() -> None:
         "width": 1360,
         "height": 900,
     }
-    window_kwargs["js_api"] = DesktopApi(db_path)
+    window_kwargs["js_api"] = DesktopApi(app)
     webview.create_window(**window_kwargs)
     webview.start(
         private_mode=False,

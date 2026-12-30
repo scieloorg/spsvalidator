@@ -4,8 +4,11 @@ import platform
 import subprocess
 from pathlib import Path
 
+from flask import Flask
+
 from spsvalidator.db.repository import get_validation_details
 from spsvalidator.domain.export import build_validation_csv
+from spsvalidator.web import i18n
 
 
 def _reveal_in_file_manager(path: str) -> None:
@@ -20,14 +23,16 @@ def _reveal_in_file_manager(path: str) -> None:
 
 
 class DesktopApi:
-    def __init__(self, db_path: str) -> None:
-        self.db_path = db_path
+    def __init__(self, app: Flask) -> None:
+        self._app = app
 
     def save_validation_csv(self, history_id: str) -> dict:
-        details = get_validation_details(self.db_path, history_id)
+        details = get_validation_details(self._app.config["DB_PATH"], history_id)
         if details is None:
             return {"ok": False, "error": "not_found"}
-        csv_content = build_validation_csv(details["rows"])
+        with self._app.app_context():
+            headers = i18n.csv_headers()
+        csv_content = build_validation_csv(details["rows"], headers=headers)
         package_stem = details["package_name"].rsplit(".", 1)[0]
         save_filename = f"{package_stem}.validation.csv"
         downloads_dir = Path.home() / "Downloads"

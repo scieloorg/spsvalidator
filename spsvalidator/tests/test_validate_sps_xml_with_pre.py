@@ -123,6 +123,8 @@ def test_validate_sps_xml_with_pre_flags_missing_pdf_regardless_of_other_files(t
 
     rendition_rows = [r for r in result["rows"] if r["subject"] == "Renditions"]
     assert [r["data"]["name"] for r in rendition_rows] == ["article.pdf"]
+    assert rendition_rows[0]["data"]["sps_pkg_name"] == "article.pdf"
+    assert rendition_rows[0]["data"]["path_in_zip"] is None
 
 
 def test_validate_sps_xml_with_pre_does_not_flag_present_pdf(tmp_path):
@@ -157,3 +159,28 @@ def test_validate_sps_xml_with_pre_rows_have_file_line_and_translated_text(tmp_p
         assert row["message"] == row["data"]["message"]
         assert row["advise"] == row["data"]["advice"]
         assert "msg_text" not in row["data"]
+
+
+def test_validate_sps_zip_ignores_macos_files(tmp_path):
+    zip_path = tmp_path / "test.zip"
+    with zipfile.ZipFile(zip_path, "w") as zf:
+        zf.writestr("package/article.xml", _article_xml())
+        zf.writestr("package/article.pdf", b"%PDF")
+        zf.writestr("package/.DS_Store", b"x")
+        zf.writestr("__MACOSX/package/._article.xml", b"\x00\x05\x16\x07")
+
+    result = validate_sps_zip(str(zip_path))
+
+    assert [a["xml_path"] for a in result["articles"]] == ["package/article.xml"]
+    assert not any(r["subject"] == "Renditions" for r in result["rows"])
+
+
+def test_validate_sps_zip_validates_xmls_with_the_same_name(tmp_path):
+    zip_path = tmp_path / "test.zip"
+    with zipfile.ZipFile(zip_path, "w") as zf:
+        zf.writestr("a/article.xml", _article_xml())
+        zf.writestr("b/article.xml", _article_xml())
+
+    result = validate_sps_zip(str(zip_path))
+
+    assert [a["xml_path"] for a in result["articles"]] == ["a/article.xml", "b/article.xml"]

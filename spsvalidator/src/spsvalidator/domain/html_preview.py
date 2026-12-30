@@ -34,7 +34,9 @@ def generate_html_previews(
 
     with tempfile.TemporaryDirectory() as work_dir:
         flat_zip_path = os.path.join(work_dir, "flat.zip")
-        _flatten_zip(xml_with_pre.zip_file_path, flat_zip_path)
+        _flatten_zip(
+            xml_with_pre.zip_file_path, flat_zip_path, xml_with_pre.filename
+        )
         optimised_root = _optimise_package(flat_zip_path, work_dir, assets_dir)
 
     generator = HTMLGenerator(
@@ -57,8 +59,10 @@ def generate_html_previews(
     return generated_langs
 
 
-def _flatten_zip(source_zip_path: str, dest_zip_path: str) -> None:
+def _flatten_zip(source_zip_path: str, dest_zip_path: str, xml_path: str) -> None:
     """Copia ``source_zip_path`` para ``dest_zip_path`` sem subpasta interna.
+
+    Dos XMLs, copia só ``xml_path``, o do artigo da prévia.
 
     A especificação de pacote de entrega não exige nenhuma estrutura de
     subpasta, e pacotes reais aparecem das duas formas (com e sem). O
@@ -72,6 +76,8 @@ def _flatten_zip(source_zip_path: str, dest_zip_path: str) -> None:
     ) as dest:
         for name in source.namelist():
             if name.endswith("/"):
+                continue
+            if name.endswith(".xml") and name != xml_path:
                 continue
             dest.writestr(os.path.basename(name), source.read(name))
 

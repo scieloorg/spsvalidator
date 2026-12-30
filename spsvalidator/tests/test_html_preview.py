@@ -102,3 +102,34 @@ def test_generate_html_previews_does_not_mutate_validation_tree(tmp_path):
         namespaces={"xlink": "http://www.w3.org/1999/xlink"},
     )[0]
     assert href_before == href_after == "article-gf1.tif"
+
+
+def test_each_preview_shows_its_own_article(tmp_path):
+    zip_path = tmp_path / "package.zip"
+    xml = _article_xml_with_figure()
+    with zipfile.ZipFile(zip_path, "w") as zf:
+        zf.writestr("package/a-1.xml", xml.replace("Test Article Title", "First Article"))
+        zf.writestr("package/b-2.xml", xml.replace("Test Article Title", "Second Article"))
+        zf.writestr("package/article-gf1.tif", _tif_bytes())
+
+    for xml_with_pre in XMLWithPre.create(path=str(zip_path)):
+        generate_html_previews(xml_with_pre, str(tmp_path / "html"))
+
+    first = (tmp_path / "html" / "a-1" / "en.html").read_text(encoding="utf-8")
+    second = (tmp_path / "html" / "b-2" / "en.html").read_text(encoding="utf-8")
+    assert "First Article" in first and "Second Article" not in first
+    assert "Second Article" in second and "First Article" not in second
+
+
+def test_macos_zip_generates_the_preview(tmp_path):
+    zip_path = tmp_path / "package.zip"
+    with zipfile.ZipFile(zip_path, "w") as zf:
+        zf.writestr("package/article.xml", _article_xml_with_figure())
+        zf.writestr("package/article-gf1.tif", _tif_bytes())
+        zf.writestr("package/.DS_Store", b"x")
+        zf.writestr("__MACOSX/package/._article.xml", b"\x00\x05\x16\x07")
+        zf.writestr("__MACOSX/package/._article-gf1.tif", b"\x00\x05\x16\x07")
+
+    xml_with_pre = next(XMLWithPre.create(path=str(zip_path)))
+
+    assert generate_html_previews(xml_with_pre, str(tmp_path / "html")) == ["en"]
